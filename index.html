@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculator</title>
+<style>
+body.blue{--hd:#0b2f5c;--op:#3a8fd1;--eq:#3dd6c8;--grey:#aab3c4;--key:#e8edf5;--keyt:#223}
+body.red{--hd:#e36a6a;--op:#cf5f64;--eq:#e3b04b;--grey:#d4b5af;--key:#f7e9e6;--keyt:#3a1f1c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{font:16px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none;-webkit-user-select:none;background:var(--key)}
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column;max-width:420px;margin:0 auto}
+header{background:var(--hd);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 10px) 18px 30px;flex:0 0 auto}
+nav{display:flex;justify-content:center;gap:24px;margin-bottom:10px}
+nav button{background:none;border:0;color:#fff;opacity:.5;font-size:.85rem;padding:4px 6px;cursor:pointer}
+nav button.on{opacity:1;font-weight:700}
+#expr{text-align:right;font-size:1rem;opacity:.65;min-height:1.3rem;word-break:break-all}
+#out{text-align:right;font-weight:700;font-size:clamp(1.8rem,9vw,2.6rem);white-space:nowrap;overflow:hidden}
+.sheet{flex:1;min-height:0;display:flex;background:var(--key);border-radius:28px 28px 0 0;margin-top:-20px;box-shadow:0 -6px 20px rgba(0,0,0,.15);padding:14px 10px calc(env(safe-area-inset-bottom,0px) + 8px)}
+.pad{flex:1;min-width:0;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(5,1fr);container-type:size}
+.pad button{justify-self:center;align-self:center;width:min(calc(25cqw - 10px),calc(20cqh - 10px));aspect-ratio:1;border:0;border-radius:50%;background:var(--key);color:var(--keyt);font-size:min(7cqw,4.2cqh);font-weight:500;padding:0;display:grid;place-items:center;cursor:pointer;touch-action:manipulation;box-shadow:0 2px 5px rgba(0,0,0,.12)}
+.pad button:active{filter:brightness(.9)}
+.pad .zero{grid-column:span 2;width:calc(50cqw - 10px);border-radius:999px}
+.pad .op{background:var(--op);color:#fff}
+.pad .eq{background:var(--eq);color:#06281b}
+.pad .grey{background:var(--grey);color:#fff}
+</style>
+</head>
+<body class="blue">
+<div class="app">
+<header>
+<nav><button data-t="blue" class="on">Blue</button><button data-t="red">Red</button></nav>
+<div id="expr">&nbsp;</div>
+<div id="out">0</div>
+</header>
+<section class="sheet"><div class="pad" id="pad">
+<button class="grey" data-k="c">C</button><button class="grey" data-k="pm">+/-</button><button class="grey" data-k="pct">%</button><button class="op" data-k="/">÷</button>
+<button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="op" data-k="*">×</button>
+<button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button class="op" data-k="-">−</button>
+<button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button class="op" data-k="+">+</button>
+<button class="zero" data-k="0">0</button><button data-k=".">.</button><button class="eq" data-k="=">=</button>
+</div></section>
+</div>
+<script>
+(function(){
+var a=null,op=null,cur='0',fresh=true;
+function $(i){return document.getElementById(i)}
+function fmt(n){if(!isFinite(n))return'Error';var s=Math.round(n*1e10)/1e10;return s.toLocaleString('en-US',{maximumFractionDigits:10})}
+function calc(a,op,b){if(op==='+')return a+b;if(op==='-')return a-b;if(op==='*')return a*b;if(op==='/')return b===0?NaN:a/b;return b}
+function render(){
+  $('out').textContent=cur==='Error'?'Error':fmt(parseFloat(cur));
+  $('expr').textContent=(a!==null&&op)?fmt(a)+' '+({'+':'+','-':'−','*':'×','/':'÷'}[op]):'\u00a0'}
+function press(k){
+  if(k==='c'){a=null;op=null;cur='0';fresh=true}
+  else if(k==='pm'){if(cur!=='0')cur=cur.charAt(0)==='-'?cur.slice(1):'-'+cur}
+  else if(k==='pct'){cur=String(parseFloat(cur)/100)}
+  else if(k==='.'){if(fresh){cur='0.';fresh=false}else if(cur.indexOf('.')<0)cur+='.'}
+  else if(k>='0'&&k<='9'){if(fresh||cur==='0'){cur=k;fresh=false}else if(cur.length<12)cur+=k}
+  else if(k==='+'||k==='-'||k==='*'||k==='/'){
+    if(a!==null&&op&&!fresh)a=calc(a,op,parseFloat(cur));else a=parseFloat(cur);
+    op=k;fresh=true}
+  else if(k==='='){
+    if(a!==null&&op){var r=calc(a,op,parseFloat(cur));cur=isNaN(r)||!isFinite(r)?'Error':String(r);a=null;op=null;fresh=true}}
+  render()}
+$('pad').addEventListener('click',function(e){var b=e.target.closest('button');if(b)press(b.getAttribute('data-k'))});
+document.querySelector('nav').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+  document.body.className=b.getAttribute('data-t');
+  [].forEach.call(document.querySelectorAll('nav button'),function(x){x.classList.toggle('on',x===b)})});
+render();
+})();
+</script>
+</body>
+</html>

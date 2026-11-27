@@ -1,0 +1,6 @@
+{
+  "appId": "com.strangberry.calculator",
+  "appName": "Calculator",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
